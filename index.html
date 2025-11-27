@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的超能力學習法！學習風格測驗</title>
+    <!-- 引入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 使用可愛且適合兒童的 Inter 字體作為 fallback */
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f0f9ff; /* 淺藍色背景 */
+        }
+        .container {
+            min-height: 100vh;
+        }
+        .quiz-card {
+            background-color: #ffffff;
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        /* 讓選項按鈕在點擊時有活潑的反饋 */
+        .option-button:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+        /* 進度條動畫效果 */
+        #progress-bar {
+            transition: width 0.3s ease-in-out;
+        }
+    </style>
+    <script>
+        // 設定 Tailwind CSS 配置，使用 Inter 字體
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'visual': '#f97316', /* 橘色 - 視覺 */
+                        'aural': '#0ea5e9', /* 藍色 - 聽覺 */
+                        'readwrite': '#10b981', /* 綠色 - 文字 */
+                        'kinesthetic': '#f43f5e', /* 紅色 - 操作 */
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="p-4">
+
+    <!-- 主容器 -->
+    <div id="app" class="container mx-auto max-w-4xl flex flex-col items-center justify-center py-10">
+
+        <!-- 標題卡片 -->
+        <div id="header-card" class="quiz-card w-full p-6 sm:p-8 rounded-2xl mb-8 border-b-4 border-blue-400">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-800 text-center mb-2">
+                我的超能力學習法！
+            </h1>
+            <p class="text-base sm:text-lg text-blue-600 text-center font-medium">
+                — 國小五年級學習風格探險 —
+            </p>
+        </div>
+        
+        <!-- 測驗區域 -->
+        <div id="quiz-area" class="quiz-card w-full p-6 sm:p-10 rounded-2xl hidden">
+            <!-- 進度條 -->
+            <div class="mb-6">
+                <p class="text-sm font-semibold text-gray-600 mb-1">
+                    第 <span id="current-q-num">1</span> 題 / 共 <span id="total-q-num">10</span> 題
+                </p>
+                <div class="w-full bg-gray-200 rounded-full h-3">
+                    <div id="progress-bar" class="bg-blue-500 h-3 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 題目呈現區 -->
+            <div class="min-h-[100px] flex items-center justify-center p-4 bg-yellow-50 rounded-xl border-l-4 border-yellow-400 mb-8">
+                <p id="question-text" class="text-xl sm:text-2xl font-bold text-gray-800 text-center">
+                    題目內容會在這裡出現
+                </p>
+            </div>
+
+            <!-- 四個選項並列區 -->
+            <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- 選項按鈕會由 JavaScript 動態生成 -->
+            </div>
+        </div>
+
+        <!-- 結果呈現區域 -->
+        <div id="result-area" class="quiz-card w-full p-6 sm:p-10 rounded-2xl hidden">
+            <h2 class="text-3xl font-extrabold text-blue-600 text-center mb-4">
+                ⭐ 測驗完成！你的學習超能力是...
+            </h2>
+            <div id="style-result" class="text-center mb-6">
+                <!-- 結果標題 -->
+            </div>
+            
+            <h3 class="text-xl font-bold text-gray-800 border-b-2 border-blue-200 pb-2 mb-4">
+                我的學習風格分析
+            </h3>
+            <p id="style-description" class="text-lg text-gray-700 mb-6">
+                <!-- 風格描述 -->
+            </p>
+            
+            <h3 class="text-xl font-bold text-gray-800 border-b-2 border-green-300 pb-2 mb-4">
+                專屬的學習加速器！(建議策略)
+            </h3>
+            <div id="suggestion-list" class="space-y-3 text-lg text-gray-800">
+                <!-- 學習建議 -->
+            </div>
+
+            <!-- 分數摘要 (可選，用於確認計算結果) -->
+            <div class="mt-8 pt-4 border-t border-gray-200 text-sm text-gray-500">
+                <p>分數記錄：<span id="score-summary"></span></p>
+                <button onclick="startQuiz()" class="mt-4 px-4 py-2 bg-blue-500 text-white font-semibold rounded-lg hover:bg-blue-600 transition duration-150">
+                    再玩一次
+                </button>
+            </div>
+        </div>
+        
+        <!-- 測驗開始按鈕 -->
+        <button id="start-button" onclick="startQuiz()" class="px-8 py-4 bg-green-500 text-white text-2xl font-bold rounded-xl hover:bg-green-600 transition duration-150 shadow-lg hover:shadow-xl">
+            點擊開始探險！
+        </button>
+
+    </div>
+
+    <script>
+        const QUIZ_DATA = [
+            // 選項順序：視覺, 聽覺, 文字, 操作
+            { q: "當老師講課時，我最喜歡...", options: [
+                { text: "看老師寫板書、圖表或影片", style: "visual" },
+                { text: "聽老師講故事、說明", style: "aural" },
+                { text: "抄筆記、看講義自己讀", style: "readWrite" },
+                { text: "做活動、實際操作、動手試", style: "kinesthetic" }
+            ]},
+            { q: "我想學習新的課程內容時，我會...", options: [
+                { text: "看圖片、簡圖、影片", style: "visual" },
+                { text: "聽老師或同學說明", style: "aural" },
+                { text: "找課本、文章來閱讀", style: "readWrite" },
+                { text: "自己試一試邊做邊學", style: "kinesthetic" }
+            ]},
+            { q: "網路上有一個新知識，我會想怎麼看？", options: [
+                { text: "先看影片或圖示", style: "visual" },
+                { text: "聽說明或講解", style: "aural" },
+                { text: "看文章、文字說明", style: "readWrite" },
+                { text: "看示範後自己跟著做", style: "kinesthetic" }
+            ]},
+            { q: "我最喜歡老師出何種功課或活動？", options: [
+                { text: "手作、實驗、創作", style: "visual" }, // Q4-1 傾向視覺/操作，為保持 V-A-R-K 結構，暫定視覺
+                { text: "做口頭發表、討論", style: "aural" },
+                { text: "閱讀短文、完成書面作業", style: "readWrite" },
+                { text: "使用平板看圖、影片做整理", style: "kinesthetic" } // Q4-4 傾向操作
+            ]},
+            { q: "如果有人要教我一個新遊戲，我會...", options: [
+                { text: "先看別人玩", style: "visual" },
+                { text: "聽他講規則", style: "aural" },
+                { text: "看說明書或規則紙", style: "readWrite" },
+                { text: "自己玩一輪試試看比較快知道", style: "kinesthetic" }
+            ]},
+            { q: "我希望老師如何回饋我的考卷或比賽表現？", options: [
+                { text: "用表格、圖示讓我看到表現", style: "visual" },
+                { text: "用講的告訴我哪裡做得好", style: "aural" },
+                { text: "給我文字說明", style: "readWrite" },
+                { text: "用我的答案實際示範怎麼改比較好", style: "kinesthetic" }
+            ]},
+            { q: "如果要學拍照技巧，我會...", options: [
+                { text: "看好多照片比較差別", style: "visual" },
+                { text: "聽攝影高手分享口訣", style: "aural" },
+                { text: "查資料或讀書面教學", style: "readWrite" },
+                { text: "拿起相機一直拍、邊拍邊學", style: "kinesthetic" }
+            ]},
+            { q: "想去新地方旅行時，我會先...", options: [
+                { text: "研究地圖、看照片", style: "visual" },
+                { text: "問父母或朋友怎麼玩最好", style: "aural" },
+                { text: "查看介紹文字、活動資訊", style: "readWrite" },
+                { text: "看影片介紹景點", style: "kinesthetic" } // Q8-4 傾向視覺，但為保證 V-A-R-K 結構，暫定操作，因其包含探索行為
+            ]},
+            { q: "要組裝新玩具，我會...", options: [
+                { text: "看影片一步一步跟著做", style: "visual" },
+                { text: "聽別人解說", style: "aural" },
+                { text: "看說明書或圖片教學", style: "readWrite" },
+                { text: "拿來自己動手試、邊做邊摸索", style: "kinesthetic" }
+            ]},
+            { q: "想知道新專題怎麼做，我希望老師給我...", options: [
+                { text: "作品範例、過去成功的例子", style: "visual" },
+                { text: "小組討論、問問題", style: "aural" },
+                { text: "書面說明、步驟整理", style: "readWrite" },
+                { text: "步驟圖、流程圖、心智圖", style: "kinesthetic" } // 屬於整理/操作類
+            ]},
+        ];
+
+        // 學習風格數據與建議 (來自來源二)
+        const STYLE_FEEDBACK = {
+            visual: {
+                title: "視覺型學習者 (看圖、看影片學最快)",
+                color: "text-visual",
+                description: "你喜歡看圖、影片、顏色、示意圖，用「看」能理解很快！當知識變成可看到的畫面時，你會更快理解、也比較容易記住。",
+                suggestions: [
+                    "讀書時把重點畫線、使用螢光筆。",
+                    "用心智圖或流程圖整理上課內容。",
+                    "看影片或圖片來理解步驟。",
+                    "看例題、看示範會學得更快！"
+                ]
+            },
+            aural: {
+                title: "聽覺型學習者 (聽、說、討論學最有效)",
+                color: "text-aural",
+                description: "你喜歡聽老師講解、聽故事，也擅長透過討論得到想法。當你能說出、聽見、討論學習內容時，你會理解得更清楚！",
+                suggestions: [
+                    "和同學口頭討論重點、互相教彼此。",
+                    "上課多聽、注意老師的口頭提示。",
+                    "把課文唸出來、用口訣記住資訊。",
+                    "用語音紀錄或邊走動邊背誦也可以。"
+                ]
+            },
+            readWrite: {
+                title: "文字型學習者 (讀、寫、整理最能吸收)",
+                color: "text-readwrite",
+                description: "你是用讀字、寫字學得最快的孩子！你喜歡閱讀、做筆記、寫下條列整理，透過文字理解知識最有感覺。",
+                suggestions: [
+                    "抄寫重點、自己整理學習筆記。",
+                    "看課本、參考書說明會幫助快速理解。",
+                    "用摘要、條列式整理來複習重點。",
+                    "寫小短文、回顧學到的重點會更有效。"
+                ]
+            },
+            kinesthetic: {
+                title: "動手型學習者 (做中學、操作最有感)",
+                color: "text-kinesthetic",
+                description: "你需要【親手做】才會更懂！比起聽或看，你更喜歡實際動手、實驗、操作、自己試。當你能碰到、操作、玩過一遍，你會更快理解知識和方法！",
+                suggestions: [
+                    "多做科學實驗、模型製作或DIY活動。",
+                    "喜歡用教具、積木、勞作學新知識。",
+                    "「先做做看」會比看圖說明更能理解。",
+                    "分組合作、邊動邊思考、邊摸索邊修正。"
+                ]
+            },
+            mixed: {
+                title: "混合型學習者 (多樣超能力，彈性運用)",
+                color: "text-purple-600",
+                description: "恭喜你！有些題目你選得很平均，代表你不只一種方式適合你！你可以依不同科目、不同任務，挑選最適合的方式來學，靈活運用你的多種超能力！",
+                suggestions: [
+                    "**視覺+聽覺**：用有配圖的筆記，再搭配口頭討論，效果加倍！",
+                    "**文字+視覺**：讀完後畫重點，再轉成心智圖或流程圖，條理更清晰！",
+                    "**聽覺+動手**：聽完示範後，馬上試一次，再復述學到什麼。",
+                    "**文字+動手**：手作前先列步驟，做完後寫心得回顧，記得更牢！",
+                    "試著在不同情境下，找出當下最喜歡、最有效的那一種超能力！"
+                ]
+            }
+        };
+
+        let currentQuestionIndex = 0;
+        let scores = {
+            visual: 0,
+            aural: 0,
+            readWrite: 0,
+            kinesthetic: 0,
+        };
+
+        const quizArea = document.getElementById('quiz-area');
+        const resultArea = document.getElementById('result-area');
+        const startButton = document.getElementById('start-button');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressBar = document.getElementById('progress-bar');
+        const currentQNum = document.getElementById('current-q-num');
+        const totalQNum = document.getElementById('total-q-num');
+
+        // 初始化
+        totalQNum.textContent = QUIZ_DATA.length;
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            scores = { visual: 0, aural: 0, readWrite: 0, kinesthetic: 0 };
+            
+            // 介面切換
+            quizArea.classList.remove('hidden');
+            resultArea.classList.add('hidden');
+            startButton.classList.add('hidden');
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            if (currentQuestionIndex >= QUIZ_DATA.length) {
+                showResult();
+                return;
+            }
+
+            const questionData = QUIZ_DATA[currentQuestionIndex];
+            
+            // 更新進度
+            const progressPercentage = (currentQuestionIndex / QUIZ_DATA.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+            currentQNum.textContent = currentQuestionIndex + 1;
+
+            // 更新題目
+            questionText.textContent = `${currentQuestionIndex + 1}. ${questionData.q}`;
+
+            // 更新選項
+            optionsContainer.innerHTML = '';
+            questionData.options.forEach((option, index) => {
+                const optionButton = document.createElement('button');
+                // 根據選項類型設定顏色 (視覺, 聽覺, 文字, 操作)
+                const styleClass = {
+                    'visual': 'bg-visual hover:bg-orange-600',
+                    'aural': 'bg-aural hover:bg-blue-600',
+                    'readWrite': 'bg-readwrite hover:bg-green-600',
+                    'kinesthetic': 'bg-kinesthetic hover:bg-pink-600',
+                }[option.style] || 'bg-gray-400 hover:bg-gray-500';
+
+                optionButton.className = `option-button p-4 rounded-xl text-lg font-semibold text-white transition duration-150 transform hover:scale-[1.02] shadow-md ${styleClass}`;
+                optionButton.textContent = option.text;
+                optionButton.onclick = () => handleAnswer(option.style);
+                optionsContainer.appendChild(optionButton);
+            });
+        }
+
+        function handleAnswer(style) {
+            // 後台記錄
+            scores[style]++;
+
+            // 自動接到下一題
+            currentQuestionIndex++;
+            renderQuestion();
+        }
+
+        function showResult() {
+            // 更新最終進度
+            progressBar.style.width = '100%';
+            
+            // 找出最高分
+            const scoreValues = Object.values(scores);
+            const maxScore = Math.max(...scoreValues);
+            
+            let topStyles = [];
+            for (const style in scores) {
+                if (scores[style] === maxScore) {
+                    topStyles.push(style);
+                }
+            }
+
+            let resultStyleKey;
+            let resultFeedback;
+
+            if (topStyles.length === 1) {
+                // 單一風格
+                resultStyleKey = topStyles[0];
+                resultFeedback = STYLE_FEEDBACK[resultStyleKey];
+            } else {
+                // 混合型風格
+                resultStyleKey = 'mixed';
+                resultFeedback = STYLE_FEEDBACK[resultStyleKey];
+            }
+
+            // 更新結果畫面內容
+            document.getElementById('style-result').innerHTML = `
+                <p class="text-4xl font-black ${resultFeedback.color} mb-2">${resultFeedback.title}</p>
+            `;
+            document.getElementById('style-description').textContent = resultFeedback.description;
+
+            const suggestionList = document.getElementById('suggestion-list');
+            suggestionList.innerHTML = resultFeedback.suggestions.map(s => 
+                `<div class="flex items-start">
+                    <span class="mr-2 ${resultFeedback.color} font-extrabold text-2xl">•</span>
+                    <p class="flex-1">${s}</p>
+                </div>`
+            ).join('');
+
+            // 更新分數摘要
+            document.getElementById('score-summary').textContent = `
+                視覺: ${scores.visual}, 聽覺: ${scores.aural}, 文字: ${scores.readWrite}, 動手: ${scores.kinesthetic}
+            `;
+
+            // 介面切換到結果畫面
+            quizArea.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+        }
+
+        // 頁面載入時，等待使用者點擊開始
+        document.addEventListener('DOMContentLoaded', () => {
+            // 顯示開始按鈕
+            startButton.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
